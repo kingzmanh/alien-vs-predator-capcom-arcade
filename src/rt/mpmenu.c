@@ -6,6 +6,10 @@
 #include "../../res/resource.h"
 #include "lan.h"
 #include "mpmenu.h"
+#include "controls.h"
+#include "pad.h"
+
+static HMENU ctlmenu;
 
 static mp_choice ch;
 static char last_host[64];
@@ -123,5 +127,41 @@ HMENU mp_build_menu(int online)
     AppendMenu(mp, MF_STRING, IDM_JOIN, "&Join a game...");
     if (online) { AppendMenu(mp, MF_SEPARATOR, 0, NULL); AppendMenu(mp, MF_STRING, IDM_LEAVE, "&Leave and play offline"); }
     AppendMenu(bar, MF_POPUP, (UINT_PTR)mp, "&Multiplayer");
+    ctlmenu = CreatePopupMenu();
+    AppendMenu(bar, MF_POPUP, (UINT_PTR)ctlmenu, "&Controllers");
+    mp_refresh_controllers(NULL);
     return bar;
+}
+
+void mp_refresh_controllers(HWND hwnd)
+{
+    if (!ctlmenu) return;
+    while (GetMenuItemCount(ctlmenu) > 0) DeleteMenu(ctlmenu, 0, MF_BYPOSITION);
+    static const char *autotext[3] = { "Automatic: keyboard + the first free controller", "Automatic: keyboard 2 + the next free controller", "Automatic: the next free controller" };
+    for (int pl = 0; pl < CTL_PLAYERS; pl++) {
+        ctl_choice cur = ctl_player[pl];
+        UINT base = IDM_CTRL + pl * 32;
+        HMENU sub = CreatePopupMenu();
+        AppendMenu(sub, MF_STRING | (cur.kind == CTL_AUTO ? MF_CHECKED : 0), base + 0, autotext[pl]);
+        AppendMenu(sub, MF_STRING | (cur.kind == CTL_KB1 ? MF_CHECKED : 0), base + 1, "Keyboard (arrows, Z X C)");
+        AppendMenu(sub, MF_STRING | (cur.kind == CTL_KB2 ? MF_CHECKED : 0), base + 2, "Keyboard 2 (T F G H, A S D)");
+        AppendMenu(sub, MF_SEPARATOR, 0, NULL);
+        int shown = 0;
+        for (int k = 0; k < PAD_SLOTS; k++) {
+            char name[64]; int have = pad_name(k, name, sizeof name), mine = cur.kind == CTL_PAD && cur.pad == k;
+            if (!have && !mine) continue;
+            char t[200]; snprintf(t, sizeof t, "Controller %d: %s", k + 1, have ? name : "(not connected)");
+            AppendMenu(sub, MF_STRING | (mine ? MF_CHECKED : 0), base + 3 + k, t);
+            shown++;
+        }
+        if (!shown) AppendMenu(sub, MF_STRING | MF_GRAYED, 0, "(no controller connected)");
+        char now[200], label[260];
+        ctl_describe(pl, now, sizeof now);
+        snprintf(label, sizeof label, "Player &%d:  %s", pl + 1, now);
+        AppendMenu(ctlmenu, MF_POPUP, (UINT_PTR)sub, label);
+    }
+    AppendMenu(ctlmenu, MF_SEPARATOR, 0, NULL);
+    AppendMenu(ctlmenu, MF_STRING | MF_GRAYED, 0, "Start and coin keys: 1/5 player 1, 2/6 player 2, 3/7 player 3");
+    AppendMenu(ctlmenu, MF_STRING | MF_GRAYED, 0, "Online: players on this PC are numbered from 1 here");
+    if (hwnd) DrawMenuBar(hwnd);
 }

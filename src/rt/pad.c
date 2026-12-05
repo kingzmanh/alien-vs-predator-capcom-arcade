@@ -11,11 +11,13 @@
 #include <string.h>
 #include "pad.h"
 
-#define MAXP 4
+#define MAXP PAD_SLOTS
 typedef struct { SDL_JoystickID id; SDL_Gamepad *g; u32 bits; char name[64]; int used; } Slot;
 static Slot slot[MAXP];
 static CRITICAL_SECTION cs;
 static volatile int started, ready;
+static volatile LONG changed;
+int pad_take_changed(void) { return InterlockedExchange(&changed, 0); }
 
 static u32 read_bits(SDL_Gamepad *g)
 {
@@ -44,7 +46,8 @@ static void add(SDL_JoystickID id)
             slot[i].used = 1; slot[i].id = id; slot[i].g = g; slot[i].bits = 0;
             const char *n = SDL_GetGamepadName(g);
             snprintf(slot[i].name, sizeof slot[i].name, "%s", n ? n : "controller");
-            SDL_SetGamepadPlayerIndex(g, i);                 /* lights the player number on pads that have one */
+            SDL_SetGamepadPlayerIndex(g, i);                 /* lights the slot number on pads that have one */
+            InterlockedExchange(&changed, 1);
             g = NULL; break;
         }
     LeaveCriticalSection(&cs);
@@ -55,7 +58,7 @@ static void removed(SDL_JoystickID id)
 {
     EnterCriticalSection(&cs);
     for (int i = 0; i < MAXP; i++)
-        if (slot[i].used && slot[i].id == id) { SDL_CloseGamepad(slot[i].g); memset(&slot[i], 0, sizeof slot[i]); }
+        if (slot[i].used && slot[i].id == id) { SDL_CloseGamepad(slot[i].g); memset(&slot[i], 0, sizeof slot[i]); InterlockedExchange(&changed, 1); }
     LeaveCriticalSection(&cs);
 }
 

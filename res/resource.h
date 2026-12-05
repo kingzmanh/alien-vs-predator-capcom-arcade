@@ -13,3 +13,4 @@
 #define IDM_HOST      2001
 #define IDM_JOIN      2002
 #define IDM_LEAVE     2003
+#define IDM_CTRL      2100   /* + player * 32 + choice (0 automatic, 1 keyboard, 2 keyboard 2, 3.. controller slot) */

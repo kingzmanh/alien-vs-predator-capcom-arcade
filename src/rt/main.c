@@ -8,6 +8,7 @@
 #include "sound.h"
 #include "audio.h"
 #include "pad.h"
+#include "controls.h"
 #include "glpresent.h"
 #include "net.h"
 #include "mpmenu.h"
@@ -30,6 +31,7 @@ static void cfg_load(void)
     while (fgets(ln, sizeof ln, f)) {
         char hv[64];
         if (sscanf(ln, " last_host = %63[^ ;\r\n]", hv) == 1) { snprintf(cfg_last_host, sizeof cfg_last_host, "%s", hv); continue; }
+        { int pn; char pv[64]; if (sscanf(ln, " player%d = %63[^;\r\n]", &pn, pv) == 2 && pn >= 1 && pn <= 3) { ctl_from_text(pn - 1, pv); continue; } }
         if (sscanf(ln, " %63[a-z_] = %d", k, &v) == 2) {
             if (!strcmp(k, "scale")) cfg_scale = v;
             else if (!strcmp(k, "fullscreen")) cfg_fullscreen = v;
@@ -57,6 +59,8 @@ static void cfg_save(void)
                "net_delay = %d     ; online play: frames of input delay (2 = same city, 3-4 = far away)\n"
                "three_players = %d ; 1 = up to 3 players, each with their own coin and start (the arcade default is 2)\n"
                "last_host = %s\n", cfg_scale, cfg_fullscreen, cfg_filter, cfg_square, cfg_volume, cfg_net_delay, cfg_three, cfg_last_host[0] ? cfg_last_host : "");
+    for (int i = 0; i < 3; i++) { char t[32]; ctl_to_text(i, t, sizeof t); fprintf(f, "player%d = %s\n", i + 1, t); }
+    fprintf(f, "; player lines: auto, keyboard, keyboard2, controller 1..8 (Controllers menu)\n");
     fclose(f);
 }
 
@@ -161,6 +165,12 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     case WM_ERASEBKGND: return 1;
     case WM_COMMAND:
         if (LOWORD(wp) == IDM_HOST || LOWORD(wp) == IDM_JOIN || LOWORD(wp) == IDM_LEAVE) { menu_cmd = LOWORD(wp); return 0; }
+        if (LOWORD(wp) >= IDM_CTRL && LOWORD(wp) < IDM_CTRL + 96) {
+            int pl = (LOWORD(wp) - IDM_CTRL) / 32, c = (LOWORD(wp) - IDM_CTRL) % 32;
+            ctl_choose(pl, c == 0 ? CTL_AUTO : c == 1 ? CTL_KB1 : c == 2 ? CTL_KB2 : CTL_PAD, c - 3);
+            mp_refresh_controllers(h); cfg_save();
+            return 0;
+        }
         break;
     case WM_SYSCOMMAND:
         if ((wp & 0xfff0) == SC_KEYMENU && lp == 0) return 0;
@@ -188,25 +198,43 @@ static int key(int vk) { return GetForegroundWindow() == hwnd && (GetAsyncKeySta
    0x40 shoot, 0x100 start, 0x200 coin.  Local player 1 = arrows + Z X C + 1/5 + first pad,
    local player 2 = T F G H + A S D + 2/6 + second pad, local player 3 = third pad + 3/7.
    sys: 1 operator test menu (F2), 2 service credit (9) */
+static u32 keyboard_set(int set)
+{
+    u32 b = 0;
+    if (set == 1) {
+        if (key(VK_RIGHT)) b |= 1;
+        if (key(VK_LEFT)) b |= 2;
+        if (key(VK_DOWN)) b |= 4;
+        if (key(VK_UP)) b |= 8;
+        if (key('Z') || key(VK_LCONTROL)) b |= 0x10;
+        if (key('X') || key(VK_LMENU)) b |= 0x20;
+        if (key('C') || key(VK_SPACE)) b |= 0x40;
+    } else if (set == 2) {
+        if (key('H')) b |= 1;
+        if (key('F')) b |= 2;
+        if (key('G')) b |= 4;
+        if (key('T')) b |= 8;
+        if (key('A')) b |= 0x10;
+        if (key('S')) b |= 0x20;
+        if (key('D')) b |= 0x40;
+    }
+    return b;
+}
+
+/* this PC's controls, per local player, from the Controllers menu choices:
+   1 right, 2 left, 4 down, 8 up, 0x10 attack, 0x20 jump, 0x40 shoot, 0x100 start, 0x200 coin.
+   sys: 1 operator test menu (F2), 2 service credit (9) */
 static void local_input(u32 p[3], u32 *sys)
 {
-    p[0] = p[1] = p[2] = 0; *sys = 0;
-    if (key(VK_RIGHT)) p[0] |= 1;
-    if (key(VK_LEFT)) p[0] |= 2;
-    if (key(VK_DOWN)) p[0] |= 4;
-    if (key(VK_UP)) p[0] |= 8;
-    if (key('Z') || key(VK_LCONTROL)) p[0] |= 0x10;
-    if (key('X') || key(VK_LMENU)) p[0] |= 0x20;
-    if (key('C') || key(VK_SPACE)) p[0] |= 0x40;
-    if (key('H')) p[1] |= 1;
-    if (key('F')) p[1] |= 2;
-    if (key('G')) p[1] |= 4;
-    if (key('T')) p[1] |= 8;
-    if (key('A')) p[1] |= 0x10;
-    if (key('S')) p[1] |= 0x20;
-    if (key('D')) p[1] |= 0x40;
-    for (int i = 0; i < 3; i++) { if (key('1' + i)) p[i] |= 0x100; if (key('5' + i)) p[i] |= 0x200; }
-    for (int i = 0; i < 3; i++) p[i] |= pad_bits(i);    /* any controller brand, in connection order */
+    int kb[CTL_PLAYERS], pd[CTL_PLAYERS];
+    ctl_resolve_all(kb, pd);
+    *sys = 0;
+    for (int i = 0; i < 3; i++) {
+        p[i] = keyboard_set(kb[i]);
+        if (pd[i] >= 0) p[i] |= pad_bits(pd[i]);
+        if (key('1' + i)) p[i] |= 0x100;
+        if (key('5' + i)) p[i] |= 0x200;
+    }
     if (key(VK_F2)) *sys |= 1;
     if (key('9')) *sys |= 2;
 }
@@ -471,6 +499,7 @@ int main(int argc, char **argv)
         if (hidden && (int)cps2_frame_no >= hidden) break;
         MSG msg;
         while (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE)) { if (msg.message == WM_QUIT) running = 0; TranslateMessage(&msg); DispatchMessage(&msg); }
+        if (pad_take_changed() && menubar) mp_refresh_controllers(hwnd);
         if (menu_cmd) {
             int c = menu_cmd; menu_cmd = 0;
             if (c == IDM_LEAVE) relaunch("");
