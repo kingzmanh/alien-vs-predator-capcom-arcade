@@ -1,0 +1,19 @@
+# the game's own data and anything derived from it never goes in the repo
+*.zip
+roms/
+src/gen/
+build/
+out/
+oracle/
+ref/
+*.nv
+avsp.ini
+avsp.exe
+misses.txt
+screenshots/
+__pycache__/
+settings.ini
+avsp.log
+src/rt/graphify-out/
+res/icon_preview.png
+*.bmp
