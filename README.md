@@ -22,7 +22,7 @@ The installer is built with Inno Setup: `ISCC installervsp.iss`.
 ## Play
 
 Any controller works: Xbox, PlayStation 3/4/5, Switch Pro and Joy-Con, 8BitDo, Logitech, Steam and other USB or Bluetooth pads.
-Controllers become players 1, 2, 3 in the order they are switched on, whatever the brand, so three players can all use controllers.
+The **Controllers** menu at the top of the window sets which device each player uses: Automatic (controllers become players 1, 2, 3 in the order they are switched on, whatever the brand), keyboard, keyboard 2, or a specific controller. Two controllers of the same model are separate entries, so all three players can use the same kind.
 
 | | Keyboard player 1 | Keyboard player 2 | Controller |
 |---|---|---|---|
