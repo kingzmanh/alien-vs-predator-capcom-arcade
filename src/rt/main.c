@@ -12,6 +12,8 @@
 #include "net.h"
 #include "mpmenu.h"
 #include "lan.h"
+#include "import.h"
+#include <commdlg.h>
 #include "../../res/resource.h"
 
 static HWND hwnd;
@@ -383,6 +385,13 @@ int main(int argc, char **argv)
             if (sscanf(argv[++i], "%u:%u:%x:%u", &a, &b, &c, &d) >= 3) { script[nscript].frame = a; script[nscript].port = b; script[nscript].mask = c; script[nscript].hold = d; nscript++; }
         }
     }
+    for (int i = 1; i + 3 < argc; i++)
+        if (!strcmp(argv[i], "--import")) {             /* --import avsp.zip qsound_hle.zip outdir */
+            char err[512] = "";
+            int r = rom_import(argv[i + 1], argv[i + 2], argv[i + 3], err, sizeof err);
+            if (r) fprintf(stderr, "%s\n", err); else printf("game data ready\n");
+            return r ? 2 : 0;
+        }
     for (int i = 1; i + 1 < argc; i++)
         if (!strcmp(argv[i], "--audio-selftest")) {     /* tones through the output converter, captured, no device */
             FILE *cf = fopen(argv[i + 1], "wb"); audio_capture(cf); audio_open_test();
@@ -397,10 +406,23 @@ int main(int argc, char **argv)
         if (!strcmp(argv[i], "--qsreplay")) { extern int sound_replay(const char *, const char *, double); extern int sound_init(const char *);
             sound_init(romdir); return sound_replay(argv[i + 1], argv[i + 2], atof(argv[i + 3])); }
     if (cps2_init(romdir) < 0) {
-        if (!headless) MessageBox(NULL, "Game data not found.\nRun SETUP.bat first: it builds the 'roms' folder from avsp.zip and qsound_hle.zip.", "Alien vs. Predator", MB_OK | MB_ICONERROR);
-        return 1;
-    }
-    if (headless) { int rc = headless_run(frames, every, wavpath); if (savenv) cps2_nvram_save(); return rc; }
+        if (headless) return 1;
+        /* first run: build the game data from the ROM zips (next to the game, or picked by the player) */
+        char za[MAX_PATH] = "avsp.zip", zq[MAX_PATH] = "qsound_hle.zip", err[512] = "";
+        if (GetFileAttributes(za) == INVALID_FILE_ATTRIBUTES || GetFileAttributes(zq) == INVALID_FILE_ATTRIBUTES) {
+            MessageBox(NULL, "This game needs your own arcade ROM files:\n\n  avsp.zip  (Alien vs. Predator)\n  qsound_hle.zip  (QSound sound chip)\n\nPick them in the next two windows.", "Alien vs. Predator", MB_OK | MB_ICONINFORMATION);
+            for (int k = 0; k < 2; k++) {
+                char *dst = k ? zq : za; OPENFILENAME of = { sizeof of };
+                dst[0] = 0; of.lpstrFile = dst; of.nMaxFile = MAX_PATH; of.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
+                of.lpstrFilter = "ZIP files\0*.zip\0"; of.lpstrTitle = k ? "Pick qsound_hle.zip" : "Pick avsp.zip";
+                if (!GetOpenFileName(&of)) return 1;
+            }
+        }
+        if (rom_import(za, zq, romdir, err, sizeof err) || cps2_init(romdir) < 0) {
+            MessageBox(NULL, err[0] ? err : "The game data could not be built.", "Alien vs. Predator", MB_OK | MB_ICONERROR);
+            return 1;
+        }
+    }    if (headless) { int rc = headless_run(frames, every, wavpath); if (savenv) cps2_nvram_save(); return rc; }
 
     WNDCLASS wc = { 0 };
     wc.lpfnWndProc = wndproc; wc.hInstance = GetModuleHandle(NULL); wc.lpszClassName = "avsp";

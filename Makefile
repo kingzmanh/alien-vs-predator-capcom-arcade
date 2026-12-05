@@ -11,7 +11,7 @@ OBJS = $(patsubst src/%.c,$(B)/%.o,$(GEN) $(RT))
 
 all: avsp.exe
 avsp.exe: $(OBJS) $(B)/res.o
-	$(CC) -o $@ $^ -static -mwindows C:/msys64/mingw64/lib/libSDL3.a -lwinmm -lgdi32 -lhid -lsetupapi -lopengl32 -lws2_32 -liphlpapi -limm32 -lole32 -loleaut32 -lversion -luuid -ladvapi32 -lshell32 -ldinput8 -lcfgmgr32 -lm
+	$(CC) -o $@ $^ -static -mwindows C:/msys64/mingw64/lib/libSDL3.a C:/msys64/mingw64/lib/libz.a -lwinmm -lgdi32 -lhid -lsetupapi -lopengl32 -lws2_32 -liphlpapi -limm32 -lole32 -loleaut32 -lversion -luuid -ladvapi32 -lshell32 -ldinput8 -lcfgmgr32 -lm
 $(B)/gen/%.o: src/gen/%.c src/rt/m68k.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS_GEN) -c $< -o $@

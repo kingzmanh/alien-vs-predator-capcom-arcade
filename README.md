@@ -11,10 +11,15 @@ No game data is included: you supply your own `avsp.zip` and `qsound_hle.zip`.
 
 Features: up to 3 players on one PC or online (LAN and Radmin VPN, games found automatically), any brand of controller, QSound audio, sharp / smooth / scanline picture, fullscreen.
 
-## Play
+## Install
 
-1. Put `avsp.zip` and `qsound_hle.zip` in this folder.
-2. Run `PLAY.bat` (the first run builds the `roms` folder; needs Python 3).
+Run `AvP-PC-Setup.exe`. It asks for your own `avsp.zip` (the Alien vs. Predator ROM set) and `qsound_hle.zip` (the QSound sound chip), copies them into the game folder and builds the game data from them. Nothing else is needed: no Python, no emulator.
+
+Without the installer: put `avsp.zip` and `qsound_hle.zip` next to `avsp.exe` and start it; on first start it builds the `roms` folder by itself (or asks you to pick the two files).
+
+The installer is built with Inno Setup: `ISCC installervsp.iss`.
+
+## Play
 
 Any controller works: Xbox, PlayStation 3/4/5, Switch Pro and Joy-Con, 8BitDo, Logitech, Steam and other USB or Bluetooth pads.
 Controllers become players 1, 2, 3 in the order they are switched on, whatever the brand, so three players can all use controllers.
