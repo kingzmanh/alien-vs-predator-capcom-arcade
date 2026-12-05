@@ -11,8 +11,8 @@ BEGIN
   BEGIN
     BLOCK "040904b0"
     BEGIN
-      VALUE "FileDescription", "Alien vs. Predator - PC native"
-      VALUE "ProductName", "Alien vs. Predator - PC native"
+      VALUE "FileDescription", "Alien vs. Predator (Capcom arcade) - PC native"
+      VALUE "ProductName", "Alien vs. Predator (Capcom arcade) - PC native"
       VALUE "FileVersion", "1.0"
       VALUE "ProductVersion", "1.0"
     END

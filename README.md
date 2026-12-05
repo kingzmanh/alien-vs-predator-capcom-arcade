@@ -1,4 +1,4 @@
-# Alien vs. Predator — PC native
+# Alien vs. Predator (Capcom arcade) — PC native
 
 Capcom's 1994 arcade game (CPS2 board, set `avsp`, Europe 940520) running as a Windows program.
 The game's own 68000 and Z80 code is translated to C ahead of time; the arcade board is replaced by PC code.
@@ -13,7 +13,7 @@ Features: up to 3 players on one PC or online (LAN and Radmin VPN, games found a
 
 ## Install
 
-Run `AvP-PC-Setup.exe`. It asks for your own `avsp.zip` (the Alien vs. Predator ROM set) and `qsound_hle.zip` (the QSound sound chip), copies them into the game folder and builds the game data from them. Nothing else is needed: no Python, no emulator.
+Run `AvP-Capcom-Arcade-Setup.exe`. It asks for your own `avsp.zip` (the Alien vs. Predator ROM set) and `qsound_hle.zip` (the QSound sound chip), copies them into the game folder and builds the game data from them. Nothing else is needed: no Python, no emulator.
 
 Without the installer: put `avsp.zip` and `qsound_hle.zip` next to `avsp.exe` and start it; on first start it builds the `roms` folder by itself (or asks you to pick the two files).
 

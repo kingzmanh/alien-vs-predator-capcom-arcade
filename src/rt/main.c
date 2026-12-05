@@ -82,7 +82,7 @@ void cps2_fatal(void)
     for (int i = 0; i < 24; i++) fprintf(stderr, " %06x", m68k_trace_ring[(m68k_trace_pos - 24 + i) & 63]);
     fprintf(stderr, "\n");
     if (shotdir) { char p[600]; snprintf(p, sizeof p, "%s/fatal.bmp", shotdir); save_bmp(p); }
-    if (hwnd) MessageBox(hwnd, "The game reached code that was not translated.\nThe address was added to misses.txt.", "Alien vs. Predator", MB_OK | MB_ICONERROR);
+    if (hwnd) MessageBox(hwnd, "The game reached code that was not translated.\nThe address was added to misses.txt.", "Alien vs. Predator (Capcom arcade)", MB_OK | MB_ICONERROR);
 }
 
 /* ---- window ---- */
@@ -308,7 +308,7 @@ static void net_idle(const char *st)
     while (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE)) { if (msg.message == WM_QUIT) running = 0; TranslateMessage(&msg); DispatchMessage(&msg); }
     if (!running) { net_close(); exit(0); }
     static char last[200];
-    if (strcmp(last, st)) { char t[260]; snprintf(t, sizeof t, "Alien vs. Predator - %s", st); SetWindowText(hwnd, t); snprintf(last, sizeof last, "%s", st); }
+    if (strcmp(last, st)) { char t[260]; snprintf(t, sizeof t, "Alien vs. Predator (Capcom arcade) - %s", st); SetWindowText(hwnd, t); snprintf(last, sizeof last, "%s", st); }
     present();
     Sleep(10);
 }
@@ -410,7 +410,7 @@ int main(int argc, char **argv)
         /* first run: build the game data from the ROM zips (next to the game, or picked by the player) */
         char za[MAX_PATH] = "avsp.zip", zq[MAX_PATH] = "qsound_hle.zip", err[512] = "";
         if (GetFileAttributes(za) == INVALID_FILE_ATTRIBUTES || GetFileAttributes(zq) == INVALID_FILE_ATTRIBUTES) {
-            MessageBox(NULL, "This game needs your own arcade ROM files:\n\n  avsp.zip  (Alien vs. Predator)\n  qsound_hle.zip  (QSound sound chip)\n\nPick them in the next two windows.", "Alien vs. Predator", MB_OK | MB_ICONINFORMATION);
+            MessageBox(NULL, "This game needs your own arcade ROM files:\n\n  avsp.zip  (Alien vs. Predator)\n  qsound_hle.zip  (QSound sound chip)\n\nPick them in the next two windows.", "Alien vs. Predator (Capcom arcade)", MB_OK | MB_ICONINFORMATION);
             for (int k = 0; k < 2; k++) {
                 char *dst = k ? zq : za; OPENFILENAME of = { sizeof of };
                 dst[0] = 0; of.lpstrFile = dst; of.nMaxFile = MAX_PATH; of.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
@@ -419,7 +419,7 @@ int main(int argc, char **argv)
             }
         }
         if (rom_import(za, zq, romdir, err, sizeof err) || cps2_init(romdir) < 0) {
-            MessageBox(NULL, err[0] ? err : "The game data could not be built.", "Alien vs. Predator", MB_OK | MB_ICONERROR);
+            MessageBox(NULL, err[0] ? err : "The game data could not be built.", "Alien vs. Predator (Capcom arcade)", MB_OK | MB_ICONERROR);
             return 1;
         }
     }    if (headless) { int rc = headless_run(frames, every, wavpath); if (savenv) cps2_nvram_save(); return rc; }
@@ -431,7 +431,7 @@ int main(int argc, char **argv)
     RegisterClass(&wc);
     RECT r = { 0, 0, SCR_W * cfg_scale, SCR_W * cfg_scale * 3 / 4 };
     AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, TRUE);
-    hwnd = CreateWindow("avsp", "Alien vs. Predator", WS_OVERLAPPEDWINDOW | (hidden ? 0 : WS_VISIBLE), CW_USEDEFAULT, CW_USEDEFAULT,
+    hwnd = CreateWindow("avsp", "Alien vs. Predator (Capcom arcade)", WS_OVERLAPPEDWINDOW | (hidden ? 0 : WS_VISIBLE), CW_USEDEFAULT, CW_USEDEFAULT,
                         r.right - r.left, r.bottom - r.top, NULL, NULL, wc.hInstance, NULL);
     if (hidden && hidden_w) {           /* test: same client size as a fullscreen run */
         RECT rr = { 0, 0, hidden_w, hidden_h }; AdjustWindowRect(&rr, WS_OVERLAPPEDWINDOW, FALSE);
@@ -452,7 +452,7 @@ int main(int argc, char **argv)
         if (host_players > 0) { nv[4] = 0; nv[52] = 0; cps2_nvram_set(nv); }   /* online: 3 players, own coin slot each */
         int rc2 = host_players > 0 ? net_host(net_port, host_players > 3 ? 3 : host_players, local_players, net_delay, nv, net_idle)
                                    : net_join(join_addr, net_port, local_players, nv, net_idle);
-        if (rc2) { MessageBox(hwnd, "Could not start online play (network port in use or address not found).", "Alien vs. Predator", MB_OK | MB_ICONERROR); return 1; }
+        if (rc2) { MessageBox(hwnd, "Could not start online play (network port in use or address not found).", "Alien vs. Predator (Capcom arcade)", MB_OK | MB_ICONERROR); return 1; }
         if (join_addr) cps2_nvram_set(nv);               /* everyone plays with the host's game settings */
         online = 1;
     }
@@ -504,7 +504,7 @@ int main(int argc, char **argv)
                 if (waited) { QueryPerformanceCounter(&t); next = (double)(t.QuadPart - t0.QuadPart) / freq.QuadPart; net_waits++; }
                 compose_input(slots, gsys);
                 if (cps2_frame_no % 120 == 0) net_report_hash(cps2_frame_no, state_hash());
-                if (cps2_frame_no % 30 == 0) { char tt[260]; snprintf(tt, sizeof tt, "Alien vs. Predator - %s", net_status()); SetWindowText(hwnd, tt); }
+                if (cps2_frame_no % 30 == 0) { char tt[260]; snprintf(tt, sizeof tt, "Alien vs. Predator (Capcom arcade) - %s", net_status()); SetWindowText(hwnd, tt); }
                 if (hashlog) { if (cps2_frame_no % 120 == 0) fprintf(hashlog, "%u %08x" "\n", cps2_frame_no, state_hash()); }
             } else {
                 read_input();

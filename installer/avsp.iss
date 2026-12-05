@@ -2,9 +2,9 @@
 ; Build: ISCC installer\avsp.iss   (output: installer\Output\AvP-PC-Setup.exe)
 ; The player supplies their own avsp.zip and qsound_hle.zip; setup copies them
 ; next to the game and builds the game data from them.
-; Silent install: AvP-PC-Setup.exe /VERYSILENT /AVSPZIP="C:\path\avsp.zip" /QSZIP="C:\path\qsound_hle.zip"
+; Silent install: AvP-Capcom-Arcade-Setup.exe /VERYSILENT /AVSPZIP="C:\path\avsp.zip" /QSZIP="C:\path\qsound_hle.zip"
 
-#define AppName "Alien vs. Predator - PC"
+#define AppName "Alien vs. Predator (Capcom arcade)"
 #define AppVersion "1.0"
 
 [Setup]
@@ -12,11 +12,11 @@ AppId={{6B1F3C8E-4D2A-4C1B-9A55-A55B5C000001}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher=kingzmanh
-DefaultDirName={autopf}\Alien vs. Predator - PC
-DefaultGroupName=Alien vs. Predator - PC
+DefaultDirName={autopf}\Alien vs. Predator (Capcom arcade)
+DefaultGroupName=Alien vs. Predator (Capcom arcade)
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
-OutputBaseFilename=AvP-PC-Setup
+OutputBaseFilename=AvP-Capcom-Arcade-Setup
 SetupIconFile=..\res\avsp.ico
 UninstallDisplayIcon={app}\avsp.exe
 Compression=lzma2/max
@@ -38,13 +38,13 @@ Source: "..\SETUP.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\PLAY.bat"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\Alien vs. Predator"; Filename: "{app}\avsp.exe"
+Name: "{group}\Alien vs. Predator (Capcom arcade)"; Filename: "{app}\avsp.exe"
 Name: "{group}\Read me"; Filename: "{app}\README.md"
 Name: "{group}\Uninstall"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\Alien vs. Predator"; Filename: "{app}\avsp.exe"; Tasks: desktopicon
+Name: "{autodesktop}\Alien vs. Predator (Capcom arcade)"; Filename: "{app}\avsp.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\avsp.exe"; Description: "Play Alien vs. Predator now"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\avsp.exe"; Description: "Play Alien vs. Predator (Capcom arcade) now"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\roms"
